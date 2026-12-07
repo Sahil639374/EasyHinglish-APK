@@ -30,7 +30,32 @@ jobs:
         run: |
           unzip -q Easy-Hinglish-Floating-Translator-Android.zip -d android-project
 
+      - name: 
       - name: Fix Kotlin compilation errors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("android-project")
+          files = list(root.rglob("MainActivity.kt"))
+
+          if not files:
+              raise SystemExit("MainActivity.kt not found")
+
+          f = files[0]
+          s = f.read_text()
+
+          old = "Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+          new = '"android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"'
+
+          if old not in s:
+              raise SystemExit("Expected battery optimization code not found")
+
+          s = s.replace(old, new)
+          f.write_text(s)
+          print("MainActivity.kt fixed successfully")
+          PY
+
         run: |
           python3 - <<'PY'
           from pathlib import Path
