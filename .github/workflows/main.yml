@@ -8,14 +8,14 @@ on:
       - main
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,61 +27,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract Android project
+        run: unzip -q Easy-Hinglish-Floating-Translator-Android.zip -d android-project
+
+      - name: Fix MainActivity
         run: |
-          unzip -q Easy-Hinglish-Floating-Translator-Android.zip -d android-project
-
-      - name: 
-      - name: Fix Kotlin compilation errors
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          root = Path("android-project")
-          files = list(root.rglob("MainActivity.kt"))
-
-          if not files:
-              raise SystemExit("MainActivity.kt not found")
-
-          f = files[0]
-          s = f.read_text()
-
-          old = "Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
-          new = '"android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"'
-
-          if old not in s:
-              raise SystemExit("Expected battery optimization code not found")
-
-          s = s.replace(old, new)
-          f.write_text(s)
-          print("MainActivity.kt fixed successfully")
-          PY
-
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          base = Path("android-project/app/src/main/java/com/easyhinglish/translator")
-
-          f = base / "translation/TranslatorEngine.kt"
-          s = f.read_text()
-          s = s.replace(
-              "val roman = pair.first",
-              "val roman = pair?.first ?: return null"
-          )
-          s = s.replace(
-              "val devanagari = pair.second",
-              "val devanagari = pair?.second ?: return null"
-          )
-          f.write_text(s)
-
-          f = base / "ui/MainActivity.kt"
-          s = f.read_text()
-          s = s.replace(
-              "Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
-              '"android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"'
-          )
-          f.write_text(s)
-          PY
+          python3 -c 'from pathlib import Path; p=Path("android-project/app/src/main/java/com/easyhinglish/translator/ui/MainActivity.kt"); s=p.read_text(); old="Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"; new="\"android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\""; assert old in s, "Target not found"; p.write_text(s.replace(old,new))'
 
       - name: Build Debug APK
         run: gradle -p android-project assembleDebug
