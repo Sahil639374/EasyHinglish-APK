@@ -29,10 +29,6 @@ jobs:
       - name: Extract Android project
         run: unzip -q Easy-Hinglish-Floating-Translator-Android.zip -d android-project
 
-      - name: Fix MainActivity
-        run: |
-          python3 -c 'from pathlib import Path; p=Path("android-project/app/src/main/java/com/easyhinglish/translator/ui/MainActivity.kt"); s=p.read_text(); old="Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"; new="\"android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\""; assert old in s, "Target not found"; p.write_text(s.replace(old,new))'
-
       - name: Build Debug APK
         run: gradle -p android-project assembleDebug
 
